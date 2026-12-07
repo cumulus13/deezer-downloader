@@ -1,0 +1,26 @@
+services:
+  deez:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: deez
+    hostname: deez
+    image: deez:v1.0.17
+    # restart: unless-stopped
+    # environment:
+    #   - PIP_INDEX_URL=http://222.222.222.5:5003/simple
+    ports:
+      - "5001:5000"
+    volumes:
+      - /mnt/licface/c/Musics:/MUSICS:ro
+      - /var/log/deezer-downloader.log:/log/deezer-downloader.log:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 76M
+        reservations:
+          memory: 59M
+    extends:
+      file: ../logging.yml
+      service: logging-gelf

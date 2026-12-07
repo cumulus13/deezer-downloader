@@ -1,33 +1,49 @@
-FROM python:3.14-alpine3.23 AS builder
-RUN pip install poetry
-COPY . /app
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+RUN mkdir -p /var/lib/apt/lists/partial
+RUN apt-get update
+RUN apt-get install -y --no-install-recommends
+RUN apt-get install -y git
+RUN apt-get install -y wget
+RUN apt-get install -y curl
+RUN apt-get install -y nano
+RUN apt-get install -y net-tools
+RUN apt-get install -y iputils-ping
+RUN apt-get install -y iproute2
+RUN apt-get install -y fish
+RUN apt-get install -y procps
+RUN rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
-RUN poetry build --format=wheel
 
+COPY . .
 
-FROM python:3.14-alpine3.23
+RUN uv venv /opt/venv
+RUN uv pip install --python /opt/venv/bin/python poetry-core -r requirements.txt
+RUN uv pip install --python /opt/venv/bin/python --no-build-isolation --no-deps -e .
 
-LABEL org.opencontainers.image.source=https://github.com/kmille/deezer-downloader
-LABEL org.opencontainers.image.description="Download music from Deezer with a nice front end"
-LABEL org.opencontainers.image.licenses=MIT
+RUN if [ -f deezer-downloader.ini ]; then \
+        sed -i 's,port = 500*,port = 5000,' deezer-downloader.ini; \
+        sed -i "s,.*command = /usr/bin/yt-dlp.*,command = $(which yt-dlp)," deezer-downloader.ini; \
+    fi
 
-ENV PYTHONUNBUFFERED=TRUE
+ENV LOG_FILE=/log/deezer-downloader.log
+ENV DEEZER_HOST=http://127.0.0.1:5000
 
-RUN apk add --no-cache ffmpeg && \
-    adduser -D deezer && \
-    mkdir -p /mnt/deezer-downloader && \
-    chown deezer:deezer /mnt/deezer-downloader
+RUN ln -sf /app/deezer_downloader/cli/cli.py /usr/local/bin/deez \
+    && chmod +x /usr/local/bin/deez
 
-COPY --from=builder /app/dist/deezer_downloader*.whl .
-RUN pip install deezer_downloader*.whl && \
-    /usr/local/bin/deezer-downloader --show-config-template > /etc/deezer-downloader.ini && \
-    sed -i "s,.*command = /usr/bin/yt-dlp.*,command = $(which yt-dlp)," /etc/deezer-downloader.ini && \
-    sed -i 's,host = 127.0.0.1,host = 0.0.0.0,' /etc/deezer-downloader.ini && \
-    sed -i 's,/tmp/deezer-downloader,/mnt/deezer-downloader,' /etc/deezer-downloader.ini && \
-    rm deezer_downloader*.whl
-
-ENV LOG_FILE=/tmp/deezer-downloader.log
-
-USER deezer
 EXPOSE 5000
-CMD /bin/sh -c "/usr/local/bin/deezer-downloader --config /etc/deezer-downloader.ini | tee $LOG_FILE"
+
+CMD ["deezer-downloader", "-c", "deezer-downloader.ini"]
+
+RUN uv pip install --python /opt/venv/bin/python waitress

@@ -1,0 +1,44 @@
+FROM python:3.14-alpine3.23 AS builder
+RUN pip install poetry
+COPY . /app
+WORKDIR /app
+RUN poetry build --format=wheel
+
+
+FROM python:3.14-alpine3.23
+
+LABEL org.opencontainers.image.source=https://github.com/kmille/deezer-downloader
+LABEL org.opencontainers.image.description="Download music from Deezer with a nice front end"
+LABEL org.opencontainers.image.licenses=MIT
+
+ENV PYTHONUNBUFFERED=TRUE
+# ENV PIP_INDEX_URL=http://222.222.222.5:5003/simple
+RUN apk add --no-cache ffmpeg git \
+    procps \
+    net-tools \
+    iputils-ping \
+    nano \
+    fish 
+RUN adduser -D deezer
+RUN mkdir -p /mnt/deezer-downloader
+RUN chown deezer:deezer /mnt/deezer-downloader
+
+COPY --from=builder /app/dist/deezer_downloader*.whl .
+# RUN pip install deezer_downloader*.whl --trusted-host 222.222.222.5
+RUN pip install deezer_downloader*.whl 
+    # /usr/local/bin/deezer-downloader --show-config-template > /etc/deezer-downloader.ini && \
+COPY deezer-downloader.ini /etc/deezer-downloader.ini
+RUN sed -i "s,.*command = /usr/bin/yt-dlp.*,command = $(which yt-dlp)," /etc/deezer-downloader.ini
+# RUN sed -i 's,host = 127.0.0.1,host = 0.0.0.0,' /etc/deezer-downloader.ini && \
+# RUN sed -i 's,/tmp/deezer-downloader,/mnt/deezer-downloader,' /etc/deezer-downloader.ini && \
+RUN rm deezer_downloader*.whl
+
+ENV LOG_FILE=/tmp/deezer-downloader.log
+WORKDIR /app
+COPY . .
+RUN ln -sf /app/deezer_downloader/cli/cli.py /usr/local/bin/deez
+RUN chmod +x /usr/local/bin/deez
+# USER deezer
+USER root
+EXPOSE 5000
+CMD /bin/sh -c "/usr/local/bin/deezer-downloader --config /etc/deezer-downloader.ini | tee $LOG_FILE"

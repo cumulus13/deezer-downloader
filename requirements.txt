@@ -1,6 +1,20 @@
+flask>=3.0.3,<4.0.0
+python-mpd2>=3.0.5,<4.0.0
+yt-dlp
+pycryptodome>=3.16.0,<4.0.0
+jinja2>=3.1.2,<4.0.0
+flask-autoindex>=0.6.6,<0.7.0
+giphypop>=0.3,<0.4
+waitress>=3.0.0,<4.0.0
+mutagen>=1.47.0,<2.0.0
+pyotp>=2.9.0,<3.0.0
+rich-cleaner
 envdot
-git+https://github.com/cumulus13/pydebugger2
-git+https://github.com/cumulus13/textual
-git+https://github.com/cumulus13/rich
-git+https://github.com/cumulus13/richcolorlog
-gntplib
+make_colors
+seqlog
+requests[socks]>=2.28.2,<3.0.0
+pydebugger @ git+https://github.com/cumulus13/pydebugger2
+richcolorlog @ git+https://github.com/cumulus13/richcolorlog
+textual @ git+https://github.com/cumulus13/textual
+rich @ git+https://github.com/cumulus13/rich
+gntplib @ git+https://github.com/cumulus13/gntplib

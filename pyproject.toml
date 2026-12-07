@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "deezer-downloader"
-version = "1.0.17"
+version = "1.0.18"
 description = "download music from Deezer with a nice front end"
 authors = [
     "kmille <github@androidloves.me>",
@@ -32,7 +32,7 @@ envdot = "*"
 make_colors = "*"
 seqlog = "*"
 
-[tool.poetry.dependencies.pydebugger2]
+[tool.poetry.dependencies.pydebugger]
 git = "https://github.com/cumulus13/pydebugger2"
 
 [tool.poetry.dependencies.richcolorlog]

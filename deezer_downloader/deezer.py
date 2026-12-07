@@ -44,7 +44,7 @@ except Exception as e:
     HAS_GNTPLIB = False
 
 try:
-    from .printer import _print, _log  # type: ignore
+    from deezer_downloader.printer import _print, _log  # type: ignore
 except:
     from printer import _print, _log
 
